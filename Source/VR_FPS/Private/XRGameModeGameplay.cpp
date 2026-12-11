@@ -12,12 +12,12 @@
 
 AXRGameModeGameplay::AXRGameModeGameplay()
 {
-	static ConstructorHelpers::FClassFinder<APawn> PawnBP(TEXT("/Game/XRFramework/Blueprints/BP_XRPawn")); // Cerca la classe Blueprint del Pawn VR.
-	if (PawnBP.Succeeded()) DefaultPawnClass = PawnBP.Class; // La usa come Pawn predefinito se esiste.
-	static ConstructorHelpers::FClassFinder<AGameStateBase> GameStateBP(TEXT("/Game/XRFramework/Blueprints/BP_XRGameState")); // Cerca la classe Blueprint del GameState.
-	if (GameStateBP.Succeeded()) GameStateClass = GameStateBP.Class; // La usa come GameState della partita se esiste.
-	static ConstructorHelpers::FClassFinder<ACharacter> ZombieBP(TEXT("/Game/BPs/Enemy/BP_Zombie")); // Cerca la classe Blueprint dello zombie.
-	if (ZombieBP.Succeeded()) ZombieClass = ZombieBP.Class; // La assegna alla classe da generare nei round.
+	static ConstructorHelpers::FClassFinder<APawn> PawnBP(TEXT("/Game/XRFramework/Blueprints/BP_XRPawn"));						// Cerca la classe Blueprint del Pawn VR.
+	if (PawnBP.Succeeded()) DefaultPawnClass = PawnBP.Class;																	// La usa come Pawn predefinito se esiste.
+	static ConstructorHelpers::FClassFinder<AGameStateBase> GameStateBP(TEXT("/Game/XRFramework/Blueprints/BP_XRGameState"));	// Cerca la classe Blueprint del GameState.
+	if (GameStateBP.Succeeded()) GameStateClass = GameStateBP.Class;															// La usa come GameState della partita se esiste.
+	static ConstructorHelpers::FClassFinder<ACharacter> ZombieBP(TEXT("/Game/BPs/Enemy/BP_Zombie"));							// Cerca la classe Blueprint dello zombie.
+	if (ZombieBP.Succeeded()) ZombieClass = ZombieBP.Class;																		// La assegna alla classe da generare nei round.
 }
 
 void AXRGameModeGameplay::BeginPlay()
@@ -28,36 +28,38 @@ void AXRGameModeGameplay::BeginPlay()
 	StartNewRound();
 }
 
-void AXRGameModeGameplay::CollectSpawnPoints()
+void AXRGameModeGameplay::CollectSpawnPoints()																					// Se SpawnPoints è vuoto, raccoglie tutti i TargetPoint presenti nella mappa.
 {
-	if (!SpawnPoints.IsEmpty()) return;
+	if (!SpawnPoints.IsEmpty()) 
+		return;
+
 	for (TActorIterator<ATargetPoint> It(GetWorld()); It; ++It) SpawnPoints.Add(*It);
 }
 
 void AXRGameModeGameplay::StartNewRound()
 {
-	// Il GameMode esiste solo sul server: un round nuovo parte quando il precedente è esaurito.
-	if (!HasAuthority() || PendingToSpawn > 0 || Alive > 0) return;
-	GetWorldTimerManager().ClearTimer(NextRoundTimer);
+	if (!HasAuthority() || PendingToSpawn > 0 || Alive > 0)																		// Non avvia un nuovo round (sul server) se il precedente non è finito o se ci sono zombie in giro.
+		return;
+	GetWorldTimerManager().ClearTimer(NextRoundTimer);																			// Evita timer doppi se il round precedente è finito e il timer è ancora attivo.
 	++Round;
-	ToSpawn = FMath::Max(1, FirstRoundCount + (Round - 1) * ZombiesAddedPerRound);
+	ToSpawn = FMath::Max(1, FirstRoundCount + (Round - 1) * ZombiesAddedPerRound);												// Calcola il numero di zombie da generare in questo round, almeno 1.
 	PendingToSpawn = ToSpawn;
 	UE_LOG(LogTemp, Log, TEXT("Starting zombie round %d with %d zombies"), Round, ToSpawn);
-	GetWorldTimerManager().SetTimer(SpawnTimer, this, &AXRGameModeGameplay::SpawnZombie,
-		FMath::Max(0.01f, SpawnInterval), true, 0.01f);
+	GetWorldTimerManager().SetTimer(SpawnTimer, this, &AXRGameModeGameplay::SpawnZombie,										// Avvia il timer per spawnare zombie a intervalli regolari.
+		FMath::Max(0.01f, SpawnInterval), true, 0.01f);																			// FMath::Max evita un intervallo di 0 secondi che bloccherebbe il gioco; il primo spawn avviene dopo 0,01 secondi, l'intervallo successivo è SpawnInterval, true per ripetere il timer e l'ultimo parametro è il tempo iniziale prima del primo tick.
 }
 
 void AXRGameModeGameplay::SpawnZombie()
 {
-	// Un tentativo per tick del timer: un punto occupato non crea un ciclo infinito.
-	if (!HasAuthority() || PendingToSpawn <= 0 || Alive >= MaxAlive) return;
-	if (!ZombieClass || SpawnPoints.IsEmpty())
+	if (!HasAuthority() || PendingToSpawn <= 0 || Alive >= MaxAlive)															// Non genera zombie se il round è finito, se non ci sono più zombie da generare o se si è raggiunto il limite di zombie vivi.
+		return;
+	if (!ZombieClass || SpawnPoints.IsEmpty())																					// Non genera zombie se non è stata configurata la classe da generare o se non ci sono punti di spawn disponibili.
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Round %d: missing ZombieClass or SpawnPoints"), Round);
 		return;
 	}
 
-	const int32 FirstPoint = FMath::RandRange(0, SpawnPoints.Num() - 1);
+	const int32 FirstPoint = FMath::RandRange(0, SpawnPoints.Num() - 1);														// Sceglie un punto di spawn casuale come primo tentativo, poi cicla sugli altri punti in ordine circolare.
 	for (int32 Offset = 0; Offset < SpawnPoints.Num(); ++Offset)
 	{
 		ATargetPoint* Point = SpawnPoints[(FirstPoint + Offset) % SpawnPoints.Num()];
