@@ -1,0 +1,174 @@
+#include "XRGameModeGameplay.h"
+
+#include "Engine/TargetPoint.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/GameStateBase.h"
+#include "TimerManager.h"
+#include "UObject/ConstructorHelpers.h"
+#include "UObject/StructOnScope.h"
+
+AXRGameModeGameplay::AXRGameModeGameplay()
+{
+	static ConstructorHelpers::FClassFinder<APawn> PawnBP(TEXT("/Game/XRFramework/Blueprints/BP_XRPawn")); // Cerca la classe Blueprint del Pawn VR.
+	if (PawnBP.Succeeded()) DefaultPawnClass = PawnBP.Class; // La usa come Pawn predefinito se esiste.
+	static ConstructorHelpers::FClassFinder<AGameStateBase> GameStateBP(TEXT("/Game/XRFramework/Blueprints/BP_XRGameState")); // Cerca la classe Blueprint del GameState.
+	if (GameStateBP.Succeeded()) GameStateClass = GameStateBP.Class; // La usa come GameState della partita se esiste.
+	static ConstructorHelpers::FClassFinder<ACharacter> ZombieBP(TEXT("/Game/BPs/Enemy/BP_Zombie")); // Cerca la classe Blueprint dello zombie.
+	if (ZombieBP.Succeeded()) ZombieClass = ZombieBP.Class; // La assegna alla classe da generare nei round.
+}
+
+void AXRGameModeGameplay::BeginPlay()
+{
+	Super::BeginPlay();
+	CollectSpawnPoints();
+	GetWorldTimerManager().SetTimer(DeathCheckTimer, this, &AXRGameModeGameplay::CheckZombieDeaths, 0.25f, true);
+	StartNewRound();
+}
+
+void AXRGameModeGameplay::CollectSpawnPoints()
+{
+	if (!SpawnPoints.IsEmpty()) return;
+	for (TActorIterator<ATargetPoint> It(GetWorld()); It; ++It) SpawnPoints.Add(*It);
+}
+
+void AXRGameModeGameplay::StartNewRound()
+{
+	// Il GameMode esiste solo sul server: un round nuovo parte quando il precedente è esaurito.
+	if (!HasAuthority() || PendingToSpawn > 0 || Alive > 0) return;
+	GetWorldTimerManager().ClearTimer(NextRoundTimer);
+	++Round;
+	ToSpawn = FMath::Max(1, FirstRoundCount + (Round - 1) * ZombiesAddedPerRound);
+	PendingToSpawn = ToSpawn;
+	UE_LOG(LogTemp, Log, TEXT("Starting zombie round %d with %d zombies"), Round, ToSpawn);
+	GetWorldTimerManager().SetTimer(SpawnTimer, this, &AXRGameModeGameplay::SpawnZombie,
+		FMath::Max(0.01f, SpawnInterval), true, 0.01f);
+}
+
+void AXRGameModeGameplay::SpawnZombie()
+{
+	// Un tentativo per tick del timer: un punto occupato non crea un ciclo infinito.
+	if (!HasAuthority() || PendingToSpawn <= 0 || Alive >= MaxAlive) return;
+	if (!ZombieClass || SpawnPoints.IsEmpty())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Round %d: missing ZombieClass or SpawnPoints"), Round);
+		return;
+	}
+
+	const int32 FirstPoint = FMath::RandRange(0, SpawnPoints.Num() - 1);
+	for (int32 Offset = 0; Offset < SpawnPoints.Num(); ++Offset)
+	{
+		ATargetPoint* Point = SpawnPoints[(FirstPoint + Offset) % SpawnPoints.Num()];
+		if (!IsValid(Point)) continue;
+
+		ACharacter* Zombie = nullptr;
+		while (!AvailableZombies.IsEmpty())
+		{
+			Zombie = AvailableZombies.Pop().Get();
+			if (IsValid(Zombie)) break;
+			Zombie = nullptr;
+		}
+		if (Zombie)
+		{
+			// Riattiva un attore morto solo dopo aver trovato una posizione libera.
+			if (!TryActivateZombie(Zombie, Point->GetActorTransform()))
+			{
+				AvailableZombies.Add(Zombie);
+				continue;
+			}
+		}
+		else
+		{
+			// Se il pool è vuoto, crea un nuovo BP_Zombie usando la classe configurata.
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButDontSpawnIfColliding;
+			Zombie = GetWorld()->SpawnActor<ACharacter>(ZombieClass, Point->GetActorTransform(), Params);
+			if (!IsValid(Zombie)) continue;
+			ZombieSpawned.Add(Zombie);
+		}
+		// I contatori cambiano esclusivamente quando l'attore è entrato davvero nel round.
+		CountedDeadZombies.Remove(Zombie);
+		++Alive;
+		--PendingToSpawn;
+		UE_LOG(LogTemp, Log, TEXT("Zombie activated: %s (%d alive, %d pending)"), *GetNameSafe(Zombie), Alive, PendingToSpawn);
+		if (PendingToSpawn == 0) GetWorldTimerManager().ClearTimer(SpawnTimer);
+		return;
+	}
+}
+
+bool AXRGameModeGameplay::TryActivateZombie(ACharacter* Zombie, const FTransform& SpawnTransform)
+{
+	// Il Blueprint disabilita la collisione alla morte: controlliamo lo spazio prima del teletrasporto.
+	const UCapsuleComponent* Capsule = Zombie->GetCapsuleComponent();
+	if (Capsule && GetWorld()->OverlapBlockingTestByChannel(
+		SpawnTransform.GetLocation(), SpawnTransform.GetRotation(), ECC_Pawn,
+		FCollisionShape::MakeCapsule(Capsule->GetScaledCapsuleRadius(), Capsule->GetScaledCapsuleHalfHeight())))
+		return false;
+	if (!Zombie->TeleportTo(SpawnTransform.GetLocation(), SpawnTransform.Rotator(), false, false)) return false;
+	if (UFunction* Reset = Zombie->FindFunction(TEXT("ResetStatus")))
+	{
+		// ResetStatus ripristina vita, visibilità, collisione e movimento definiti in BP_Zombie.
+		Zombie->ProcessEvent(Reset, nullptr);
+		return true;
+	}
+	UE_LOG(LogTemp, Error, TEXT("%s has no ResetStatus function"), *GetNameSafe(Zombie));
+	return false;
+}
+
+bool AXRGameModeGameplay::IsZombieAlive(ACharacter* Zombie) const
+{
+	// GetStatus è una funzione del Blueprint; ProcessEvent legge il suo parametro bool di uscita.
+	if (!IsValid(Zombie)) return false;
+	UFunction* Status = Zombie->FindFunction(TEXT("GetStatus"));
+	if (!Status) return false;
+	FStructOnScope Params(Status);
+	Zombie->ProcessEvent(Status, Params.GetStructMemory());
+	for (TFieldIterator<FBoolProperty> It(Status); It; ++It)
+	{
+		if (It->HasAnyPropertyFlags(CPF_OutParm))
+			return It->GetPropertyValue_InContainer(Params.GetStructMemory());
+	}
+	return false;
+}
+
+void AXRGameModeGameplay::CheckZombieDeaths()
+{
+	if (!HasAuthority()) return;
+	for (ACharacter* Zombie : ZombieSpawned)
+	{
+		if (!IsValid(Zombie) || CountedDeadZombies.Contains(Zombie)) continue;
+		if (IsZombieAlive(Zombie)) continue;
+		CountedDeadZombies.Add(Zombie);
+		Alive = FMath::Max(0, Alive - 1);
+		UE_LOG(LogTemp, Log, TEXT("Zombie death counted: %s (%d alive, %d pending)"), *GetNameSafe(Zombie), Alive, PendingToSpawn);
+		FTimerHandle RecycleTimer;
+		FTimerDelegate RecycleDelegate = FTimerDelegate::CreateUObject(this, &AXRGameModeGameplay::ReturnZombieToPool, Zombie);
+		GetWorldTimerManager().SetTimer(RecycleTimer, RecycleDelegate, FMath::Max(0.01f, RecycleDelay), false);
+	}
+	CheckRoundEnd();
+}
+
+void AXRGameModeGameplay::ReturnZombieToPool(ACharacter* Zombie)
+{
+	if (!IsValid(Zombie) || !CountedDeadZombies.Contains(Zombie)) return;
+	// Aspetta che il montage di morte finisca e che BP_Zombie nasconda l'attore.
+	if (Zombie->IsHidden())
+	{
+		AvailableZombies.AddUnique(Zombie);
+		return;
+	}
+	// The death montage still owns this actor; retry after it has hidden the mesh.
+	FTimerHandle RetryTimer;
+	GetWorldTimerManager().SetTimer(RetryTimer,
+		FTimerDelegate::CreateUObject(this, &AXRGameModeGameplay::ReturnZombieToPool, Zombie), 0.5f, false);
+}
+
+void AXRGameModeGameplay::CheckRoundEnd()
+{
+	// Il timer evita avvii doppi anche se il controllo gira ogni 0,25 secondi.
+	if (Round == 0 || PendingToSpawn > 0 || Alive > 0 || GetWorldTimerManager().IsTimerActive(NextRoundTimer)) return;
+	GetWorldTimerManager().SetTimer(NextRoundTimer, this, &AXRGameModeGameplay::StartNewRound,
+		FMath::Max(0.01f, InterRoundDelay), false);
+}
