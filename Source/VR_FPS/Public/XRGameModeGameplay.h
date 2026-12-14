@@ -32,6 +32,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Rounds") void StartNewRound();	// Avvia un nuovo round se il precedente è finito e non ci sono zombie in giro.
 	UFUNCTION(BlueprintCallable, Category = "Rounds") void SpawnZombie();	// Avvia lo spawn di uno zombie se il round è in corso e non si è raggiunto il limite di zombie vivi.
 
+	UFUNCTION(BlueprintCallable, Category = "Rounds") int32 GetRound() const { return Round; }
+
 protected:
 	virtual void BeginPlay() override;
 
