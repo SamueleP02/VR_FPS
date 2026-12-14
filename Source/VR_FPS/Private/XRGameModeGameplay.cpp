@@ -71,7 +71,9 @@ void AXRGameModeGameplay::SpawnZombie()
 	for (int32 Offset = 0; Offset < SpawnPoints.Num(); ++Offset)
 	{
 		ATargetPoint* Point = SpawnPoints[(FirstPoint + Offset) % SpawnPoints.Num()];
-		if (!IsValid(Point)) continue;
+
+		if (!IsValid(Point)) 
+			continue;
 
 		ACharacter* Zombie = nullptr;
 
@@ -209,5 +211,5 @@ void AXRGameModeGameplay::CheckRoundEnd()
 		return;
 
 	GetWorldTimerManager().SetTimer(NextRoundTimer, this, &AXRGameModeGameplay::StartNewRound,
-		FMath::Max(0.01f, InterRoundDelay), false);
+		FMath::Max(0.01f, InterRoundDelay), false);																					// Avvia il timer per il prossimo round, evitando un ritardo di 0 secondi che bloccherebbe il gioco.
 }
