@@ -212,4 +212,5 @@ void AXRGameModeGameplay::CheckRoundEnd()
 
 	GetWorldTimerManager().SetTimer(NextRoundTimer, this, &AXRGameModeGameplay::StartNewRound,
 		FMath::Max(0.01f, InterRoundDelay), false);																					// Avvia il timer per il prossimo round, evitando un ritardo di 0 secondi che bloccherebbe il gioco.
+	OnRoundEnded.Broadcast(Round + 1);																								// Avvisa i Blueprint che il round è finito e comunica quale round inizierà dopo la pausa.
 }
