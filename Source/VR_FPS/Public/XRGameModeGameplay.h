@@ -7,7 +7,7 @@
 class ACharacter;
 class ATargetPoint;
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnRoundEndedSignature, int32, UpcomingRound);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnRoundStartedSignature, int32, CurrentRound);
 
 UCLASS()
 class VR_FPS_API AXRGameModeGameplay : public AXRGameModeNative
@@ -16,9 +16,9 @@ class VR_FPS_API AXRGameModeGameplay : public AXRGameModeNative
 public:
 	AXRGameModeGameplay();
 
-	// Avvisa i Blueprint alla fine del round e comunica quale round inizierà dopo la pausa.
+	// Avvisa i Blueprint all'inizio di ogni round, compreso il primo, e comunica il round attuale.
 	UPROPERTY(BlueprintAssignable, Category = "Rounds")
-	FOnRoundEndedSignature OnRoundEnded;
+	FOnRoundStartedSignature OnRoundStarted;
 
 	// Round: numero corrente; ToSpawn: totale del round; PendingToSpawn: quanti devono ancora entrare.
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Rounds") int32 Round = 0;

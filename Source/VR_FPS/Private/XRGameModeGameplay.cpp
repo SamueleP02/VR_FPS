@@ -50,6 +50,7 @@ void AXRGameModeGameplay::StartNewRound()
 	++Round;
 	ToSpawn = FMath::Max(1, FirstRoundCount + (Round - 1) * ZombiesAddedPerRound);												// Calcola il numero di zombie da generare in questo round, almeno 1.
 	PendingToSpawn = ToSpawn;
+	OnRoundStarted.Broadcast(Round); // Comunica il round attuale dopo aver inizializzato i contatori.
 
 	UE_LOG(LogTemp, Log, TEXT("Starting zombie round %d with %d zombies"), Round, ToSpawn);
 
@@ -109,7 +110,7 @@ void AXRGameModeGameplay::SpawnZombie()
 			ZombieSpawned.Add(Zombie);
 		}
 
-		const bool bShouldRun = Round > 3 && (Round % 2 != 0);																	// Dal round 3, gli zombie corrono nei round dispari e tornano a camminare in quelli pari.
+		const bool bShouldRun = Round > 3 && (Round % 2 == 0);																	// Dopo il round 3, gli zombie corrono nei round pari e camminano in quelli dispari.
 		if (UCharacterMovementComponent* Movement = Zombie->GetCharacterMovement())
 		{
 			Movement->MaxWalkSpeed = bShouldRun ? 350.f : 120.f;
@@ -219,5 +220,4 @@ void AXRGameModeGameplay::CheckRoundEnd()
 
 	GetWorldTimerManager().SetTimer(NextRoundTimer, this, &AXRGameModeGameplay::StartNewRound,
 		FMath::Max(0.01f, InterRoundDelay), false);																					// Avvia il timer per il prossimo round, evitando un ritardo di 0 secondi che bloccherebbe il gioco.
-	OnRoundEnded.Broadcast(Round + 1);																								// Avvisa i Blueprint che il round è finito e comunica quale round inizierà dopo la pausa.
 }
