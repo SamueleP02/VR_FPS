@@ -5,6 +5,7 @@
 #include "EngineUtils.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameStateBase.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
@@ -106,6 +107,12 @@ void AXRGameModeGameplay::SpawnZombie()
 				continue;
 
 			ZombieSpawned.Add(Zombie);
+		}
+
+		const bool bShouldRun = Round > 3 && (Round % 2 != 0);																	// Dal round 3, gli zombie corrono nei round dispari e tornano a camminare in quelli pari.
+		if (UCharacterMovementComponent* Movement = Zombie->GetCharacterMovement())
+		{
+			Movement->MaxWalkSpeed = bShouldRun ? 350.f : 120.f;
 		}
 																																// I contatori cambiano esclusivamente quando l'attore è entrato davvero nel round.
 		CountedDeadZombies.Remove(Zombie);
