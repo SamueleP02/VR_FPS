@@ -113,7 +113,12 @@ void AXRGameModeGameplay::SpawnZombie()
 		const bool bShouldRun = Round > 3 && (Round % 2 == 0);																	// Dopo il round 3, gli zombie corrono nei round pari e camminano in quelli dispari.
 		if (UCharacterMovementComponent* Movement = Zombie->GetCharacterMovement())
 		{
-			Movement->MaxWalkSpeed = bShouldRun ? 350.f : 120.f;
+			if (bShouldRun)		
+				Movement->MaxWalkSpeed = 350.f;																					// Velocità di corsa dello zombie, configurabile in BP_Zombie.
+			else if (Round > 3)
+				Movement->MaxWalkSpeed = 175.f;																					// Velocità di camminata dello zombie, configurabile in BP_Zombie.
+			else
+				Movement->MaxWalkSpeed = 120.f;
 		}
 																																// I contatori cambiano esclusivamente quando l'attore è entrato davvero nel round.
 		CountedDeadZombies.Remove(Zombie);
