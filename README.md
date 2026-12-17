@@ -30,6 +30,8 @@ Se lascia tutte le armi, l'ultima arma raccolta può tornare automaticamente in 
 
 Dettagli e problemi noti in [docs/SETUP.md](docs/SETUP.md).
 
+Per creare una build Windows VR di prova, segui la sezione **Prima build Windows VR** in [docs/SETUP.md](docs/SETUP.md).
+
 ## Struttura in breve
 
 ```

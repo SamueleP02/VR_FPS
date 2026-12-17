@@ -39,7 +39,7 @@ Gestisce le ondate di zombie.
 - La vita/morte di uno zombie viene letta chiamando la funzione Blueprint `GetStatus` di `BP_Zombie`.
 - Fine round: quando non ci sono zombie vivi né da spawnare, dopo `InterRoundDelay` secondi parte il round successivo.
 - `OnRoundStarted` comunica ai Blueprint il numero del round appena avviato, incluso il primo.
-- Nei round pari dal 4 in poi gli zombie attivati corrono (`MaxWalkSpeed` 350); negli altri camminano (`MaxWalkSpeed` 120). Il Blend Space dello zombie usa la velocità per scegliere l'animazione.
+- Nei round pari dal 4 in poi gli zombie attivati corrono (`MaxWalkSpeed` 350); nei round dispari dopo il 3 camminano più velocemente (`MaxWalkSpeed` 175), mentre nei primi tre round camminano a 120. Il Blend Space dello zombie usa la velocità per scegliere l'animazione.
 
 Parametri modificabili (categoria "Rounds"): `FirstRoundCount` (6), `ZombiesAddedPerRound` (3), `MaxAlive` (24), `SpawnInterval` (1 s), `InterRoundDelay` (10 s), `RecycleDelay` (3 s).
 
@@ -50,6 +50,8 @@ Tiene i **punti** del giocatore.
 - Variabili: `PlayerPoints`, `MaxPoints`.
 - Funzioni: `IncreasePoints`, `SpendPoints`, `CanSpendPoints?`, `GetPoints`.
 - Dispatcher `OnPointsChanged`: avvisa il tablet quando i punti cambiano.
+- `CanSpendPoints?` verifica il saldo e, quando restituisce `true`, chiama già `SpendPoints`: il costo viene scalato durante il controllo.
+- `IncreasePoints` copia attualmente il saldo aggiornato in `MaxPoints`. Quindi `MaxPoints` non rappresenta ancora il totale guadagnato nella partita se nel frattempo sono stati fatti acquisti.
 
 ## Blueprint di gioco (`Content/BPs/`)
 
@@ -60,12 +62,12 @@ Tiene i **punti** del giocatore.
 | `BPs/BP_PointsTablet` | Il "telefono/tablet" del giocatore con i punti (`WBP_PhoneUI`). All'avvio si aggancia al petto del pawn (`PhoneForcedReposition`). Se lo lasci cadere torna al suo posto (`PhoneReposition`, o forzato dopo 1 s). Serve anche per **comprare**: va avvicinato a un wall shop. |
 | `BPs/BP_WallShop`, `BP_WallShopWeapons`, `BP_WallShopMagazines` | Negozi a muro. Se il tablet entra nella sfera e hai abbastanza punti (`CanSpendPoints?`), spawnano l'arma (`BP_Pistol` / `BP_Rifle`, in base a `E_WeaponType`) o il caricatore. Poi 3 s di attesa (`IsLoading?`). |
 | `BPs/BP_Magazine` | Caricatore configurabile per tipo di arma: cambia mesh e capacità (8 colpi per pistola, 30 per fucile). Se viene lasciato fuori dalla tasca, ascolta `OnRoundStarted` per disattivarsi al round seguente. |
-| `BPs/BP_PerkMachine` | Macchina dei perk: applica il potenziamento al giocatore e aggiorna la riserva dei caricatori. |
+| `BPs/BP_PerkMachine` | Dopo il pagamento chiama `BP_XRPawn.SetMagazineReserve(10)` e segnala il perk al tablet. Aumenta il limite della tasca; non crea subito cinque nuovi caricatori. |
 | `BPs/BP_MenuWall` | Muro del menu con 3 bersagli da colpire sparando: **Play** (apre `LVL_Gameplay`), **Reset orientation**, **Exit**. |
 | `BPs/BP_SpawnPointsManager` | Passa una lista di `TargetPoint` a `BP_XRGameplayGameMode.SetSpawnPoints`. |
 | `BPI/BPI_Expendable`, `BPI/BPI_Trowable` | Interfacce Blueprint (oggetti "spendibili" / lanciabili). |
 | `Enums/E_WeaponType` | Tipo di arma (pistola, fucile). |
-| `Widgets/WBP_PhoneUI`, `WBP_ZombieHealth`, `WBP_MagazineWidget` | Interfacce: punti sul tablet, vita zombie, munizioni. |
+| `Widgets/WBP_PhoneUI`, `WBP_ZombieHealth`, `WBP_MagazineWidget`, `WBP_GameOver` | Interfacce: punti, round e icona del perk sul tablet; vita zombie; munizioni; schermata di morte con round e punti. |
 
 ## Blueprint del template VR (`Content/XRFramework/Blueprints/`)
 
@@ -87,7 +89,7 @@ Profili controller mappati: Oculus Touch, Valve Index, Vive, PICO (il PS VR2 via
 |---|---|---|
 | `IA_SmoothLocomotion` | Levetta sinistra | Camminata libera nella direzione in cui guardi |
 | `IA_Turn` | Levetta destra (X) | Rotazione a scatti (`SnapTurn`) |
-| `IA_Move` | Levetta destra (Y) | Teletrasporto |
+| `IA_Move` | Levetta destra (Y) | Input presente; teletrasporto attualmente scollegato nel Pawn |
 | `IA_Grab_*` | Grip | Afferra / rilascia; il Pawn aggiorna l'arma corrente e la tasca |
 | `IA_Shoot_*` | Grilletto | Spara con l'arma in mano |
 | `IA_Menu_*` | Tasti menu | Apri menu, cursore e interazione |

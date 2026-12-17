@@ -38,7 +38,7 @@ MagazineSlot                punto di aggancio dei caricatori alla gamba
 2. nasconde la schermata di caricamento
 3. **timer 1 s → `CalibrateEyeHeight`** *(aggiunto)*
 
-**Event Tick** → **`ApplyGravity`** *(aggiunto)* → **`UpdatePhoneSlot`** *(aggiunto)*
+**Event Tick** → `UpdatePhoneSlot` → `UpdateMagazineSlot`. Il nodo `ApplyGravity` esiste ma nell'attuale Event Graph è scollegato.
 
 ## Movimento
 
@@ -47,7 +47,7 @@ MagazineSlot                punto di aggancio dei caricatori alla gamba
 `FloatingPawnMovement` ha **Constrain To Plane = attivo, normale (0,0,1)**: la levetta muove solo in orizzontale, così urtando zombie o oggetti la capsula non viene spinta in alto.
 
 ### Gravità e pavimento — funzione `ApplyGravity(DeltaSeconds)`
-Ogni frame:
+La funzione è presente, ma il suo nodo di chiamata è attualmente scollegato: la logica seguente descrive cosa farebbe se venisse richiamata ogni frame.
 1. Line trace verso il basso (2 m, canale Visibility) dal centro della capsula.
 2. Altezza "appoggiato" = punto del pavimento + **69 cm** (44 di mezza capsula + **25 di margine**).
    Il margine tiene la capsula 25 cm sopra il pavimento: gli oggetti bassi (armi a terra, caricatori, gradini) passano sotto e la capsula non resta mai incastrata nel pavimento.
@@ -62,7 +62,7 @@ Ruota il pawn di `SnapTurnDegrees` e poi lo sposta in modo che la testa resti ne
 **Modifica:** la correzione di posizione passa per `Break Vector` → `Make Vector(X, Y, 0)`, quindi è solo orizzontale. Prima, con il `VROrigin` spostato in verticale dalla calibrazione, ogni rotazione spostava il pawn anche in alto/basso.
 
 ### Teletrasporto (levetta destra avanti)
-Logica originale del template (`StartTeleportTrace`, `TeleportTrace`, `TryTeleport`, ...), non modificata.
+Le funzioni del template (`StartTeleportTrace`, `TeleportTrace`, `TryTeleport`, ...) restano nel Blueprint, ma l'input `IA_Move` non le avvia nell'Event Graph attuale.
 
 ## Altezza degli occhi — funzione `CalibrateEyeHeight`
 
@@ -96,6 +96,14 @@ Il vecchio calcolo originale (`ScoreBoardLocation` = posizione relativa della ca
 Il Pawn registra quale componente viene tenuto da ciascuna mano (`HeldComponentLeft` e `HeldComponentRight`). Quando afferra un'arma, salva l'attore come `CurrentWeapon` e `LastGrabbedWeapon`. Il tipo letto tramite `BPI_Weapon` viene passato a `ChangePocketMagazineType`: i caricatori già presenti nella tasca vengono riconfigurati e il conteggio delle munizioni viene aggiornato. In questo modo la tasca segue l'arma selezionata anche quando cambia il modello.
 
 `CurrentMagazine` contiene i caricatori agganciati al `MagazineSlot`. `AddMagazines` crea quelli mancanti fino alla riserva consentita (`MagazineReserve`); `RemoveMagazinefromPool` li toglie quando vengono usati. L'acquisto passa prima dal controllo `CanBuyMgzs`, poi dalla verifica dei punti nello shop. Il perk può modificare la riserva tramite `SetMagazineReserve`.
+
+### Perk e acquisto dei caricatori
+
+`BP_PerkMachine` usa `SetMagazineReserve(10)` dopo il controllo dei punti. La funzione cambia il limite della tasca e invia `OnPerkTaken` al tablet, che mostra l'icona. Non riempie la tasca: gli eventuali caricatori mancanti vanno comprati allo shop.
+
+`CanBuyMgzs` restituisce `CurrentMagazine.Length < MagazineReserve`. Nello shop il controllo è eseguito prima di `CanSpendPoints?`, che scala già i punti se il saldo è sufficiente; solo dopo viene chiamato `AddMagazines`. Il costo dello shop raddoppia dopo ogni acquisto riuscito e `IsLoading?` impedisce un altro acquisto per 3 secondi.
+
+**Problema da verificare:** comprando il perk nei round successivi al primo, lo shop può non vendere altri caricatori e non scala i punti. Per capire quale condizione blocca la vendita, controllare durante il tentativo `IsLoading?`, `MagazineReserve`, `CurrentMagazine.Length`, `Cost` e il saldo del giocatore. Il cambio round in C++ non reimposta `MagazineReserve`.
 
 ### Recupero dell'ultima arma
 

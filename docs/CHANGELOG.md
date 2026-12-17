@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-17 — Prima build Windows VR e stato del perk
+
+- Completato con successo il packaging Windows `Development` del progetto. La procedura per ripeterlo è in [SETUP.md](SETUP.md).
+- Aggiunti l'asset `WBP_GameOver`, che mostra round e punti, e `SG_PlayerTops`. Il totale dei punti guadagnati e il suo salvataggio persistente richiedono ancora verifica: `BP_XRGameState.IncreasePoints` assegna a `MaxPoints` il saldo aggiornato.
+- Documentato il percorso attuale del perk: acquisto tramite tablet, limite della tasca impostato a 10, notifica al widget e acquisto separato dei caricatori mancanti.
+- Resta da diagnosticare la mancata vendita di caricatori dopo l'acquisto del perk nei round successivi al primo. Vedi [PAWN_VR.md](PAWN_VR.md).
+- Allineata la documentazione al Pawn attuale: `ApplyGravity` e l'avvio del teletrasporto sono scollegati nell'Event Graph.
+
 ## 2026-12-17 — Round, caricatori, perk e recupero dell'arma
 
 - Il GameMode C++ avvia il primo round dopo 1 secondo e invia `OnRoundStarted` con il numero corrente anche al round 1. Gestisce spawn, conteggio dei vivi e riuso degli zombie dal pool.

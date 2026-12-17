@@ -28,6 +28,18 @@ Controllo: `git status` pulito e nessun file `.uasset` piccolo da ~130 byte (sar
 
 Il gioco parte da `LVL_Menu`: spara al bersaglio **Play** per entrare in `LVL_Gameplay`.
 
+## Prima build Windows VR
+
+Il PS VR2 collegato al PC usa la build **Windows** tramite SteamVR/OpenXR. Non serve selezionare una piattaforma PlayStation.
+
+1. In Unreal compila i Blueprint modificati e usa **Save All**: il pacchetto contiene gli asset salvati su disco.
+2. In **Edit → Project Settings → Packaging**, imposta **Build Configuration** su `Development`. In **List of Maps to Include in a Packaged Build** includi `/Game/BPs/Levels/LVL_Menu` e `/Game/BPs/Levels/LVL_Gameplay`. Esiste anche una seconda `LVL_Menu` in `/Game/BPs/`: scegli quella nella cartella `Levels`.
+3. Usa **Platforms → Windows → Package Project** e scegli una cartella di destinazione fuori dal progetto, per esempio `C:\VR_FPS_TestBuild`.
+4. Attendi **Packaging complete**. Se fallisce, controlla il **primo errore** in **Packaging Results** o **Output Log**.
+5. Avvia il visore e SteamVR, verifica che SteamVR sia il runtime OpenXR, poi esegui `VR_FPS.exe` nella cartella generata. Il progetto ha già `Start in VR` abilitato e `LVL_Menu` come mappa iniziale.
+
+Il packaging Windows `Development` è stato completato con successo il 17 dicembre 2026. Questo conferma la creazione del pacchetto, non il corretto funzionamento di tutte le meccaniche nel visore.
+
 ## PS VR2 su PC
 
 - Runtime OpenXR: **SteamVR**.
@@ -41,7 +53,7 @@ Il gioco parte da `LVL_Menu`: spara al bersaglio **Play** per entrare in `LVL_Ga
 |---|---|
 | Levetta sinistra | Cammina |
 | Levetta destra sinistra/destra | Ruota a scatti |
-| Levetta destra avanti | Teletrasporto |
+| Levetta destra avanti | Teletrasporto attualmente scollegato |
 | Grip | Afferra |
 | Grilletto | Spara |
 
