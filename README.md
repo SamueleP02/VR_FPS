@@ -4,12 +4,16 @@ Sparatutto VR a ondate di zombie, fatto con **Unreal Engine 5.8** (C++ + Bluepri
 Il giocatore parte dal livello menu, entra nel livello di gioco e affronta round di zombie sempre più numerosi.
 Uccidendo gli zombie guadagna punti, che spende ai "wall shop" per comprare armi e caricatori.
 
+I round alternano zombie che camminano e, dal round 4 nei round pari, zombie che corrono.
+Il giocatore porta una riserva di caricatori nella tasca: il loro tipo segue l'arma usata.
+Se lascia tutte le armi, l'ultima arma raccolta può tornare automaticamente in una mano libera.
+
 ## Documentazione
 
 | File | Contenuto |
 |---|---|
 | [docs/ARCHITETTURA.md](docs/ARCHITETTURA.md) | Struttura del progetto: livelli, GameMode, C++, Blueprint, input, cartelle |
-| [docs/PAWN_VR.md](docs/PAWN_VR.md) | Il giocatore (`BP_XRPawn`): movimento, rotazione, gravità, altezza occhi, telefono |
+| [docs/PAWN_VR.md](docs/PAWN_VR.md) | Il giocatore (`BP_XRPawn`): movimento, telefono, caricatori e recupero dell'arma |
 | [docs/SETUP.md](docs/SETUP.md) | Come clonare, aprire, avviare in VR (PS VR2 / SteamVR) e collegare Claude via MCP |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Elenco delle modifiche fatte al progetto |
 

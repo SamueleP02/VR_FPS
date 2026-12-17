@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-17 — Round, caricatori, perk e recupero dell'arma
+
+- Il GameMode C++ avvia il primo round dopo 1 secondo e invia `OnRoundStarted` con il numero corrente anche al round 1. Gestisce spawn, conteggio dei vivi e riuso degli zombie dal pool.
+- Dal round 4, nei round pari, gli zombie usano la velocità di corsa; il Blend Space passa dalla camminata alla corsa in base alla velocità.
+- Il Pawn tiene i caricatori nella tasca alla gamba, li configura secondo il tipo dell'arma corrente e aggiorna il conteggio delle munizioni. Il negozio verifica disponibilità e punti prima di aggiungerli; il perk può cambiare la riserva.
+- Il Pawn conserva l'ultima arma raccolta. Dopo un rilascio, ogni 3 secondi controlla se manca un'arma in mano e, se possibile, riafferra quella lasciata con una mano libera.
+- I caricatori lasciati fuori dalla tasca ascoltano l'inizio dei round per disattivarsi.
+
+Dettagli in [ARCHITETTURA.md](ARCHITETTURA.md) e [PAWN_VR.md](PAWN_VR.md).
+
 ## 2026-12-11 — Pawn VR: altezza, gravità, rotazione, telefono
 
 Tutte le modifiche di gioco sono in `Content/XRFramework/Blueprints/BP_XRPawn.uasset` (solo Blueprint, nessun C++).

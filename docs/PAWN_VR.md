@@ -18,6 +18,7 @@ Capsule (root, mezza altezza 44, raggio 22)
 └── ...
 FloatingPawnMovement         movimento con la levetta
 BP_HealthComponent           vita del giocatore
+MagazineSlot                punto di aggancio dei caricatori alla gamba
 ```
 
 ## Variabili aggiunte (categoria Default, modificabili nei valori predefiniti)
@@ -89,6 +90,16 @@ Il vecchio calcolo originale (`ScoreBoardLocation` = posizione relativa della ca
 ## Vita del giocatore
 
 `BP_HealthComponent` + eventi `AnyDamage`, `PlayerDead`, `Recovering` (recupero vita con `HealthRecoveryTimer`), variabili `Health`, `IsDead?`, `CanRecover?`.
+
+## Armi e caricatori
+
+Il Pawn registra quale componente viene tenuto da ciascuna mano (`HeldComponentLeft` e `HeldComponentRight`). Quando afferra un'arma, salva l'attore come `CurrentWeapon` e `LastGrabbedWeapon`. Il tipo letto tramite `BPI_Weapon` viene passato a `ChangePocketMagazineType`: i caricatori già presenti nella tasca vengono riconfigurati e il conteggio delle munizioni viene aggiornato. In questo modo la tasca segue l'arma selezionata anche quando cambia il modello.
+
+`CurrentMagazine` contiene i caricatori agganciati al `MagazineSlot`. `AddMagazines` crea quelli mancanti fino alla riserva consentita (`MagazineReserve`); `RemoveMagazinefromPool` li toglie quando vengono usati. L'acquisto passa prima dal controllo `CanBuyMgzs`, poi dalla verifica dei punti nello shop. Il perk può modificare la riserva tramite `SetMagazineReserve`.
+
+### Recupero dell'ultima arma
+
+Quando viene rilasciata l'ultima arma raccolta, `HandleWeaponDropped` memorizza il suo componente di grab e avvia un controllo ogni 3 secondi. `RegainWeapon` verifica che l'attore esista ancora e che nessuna mano impugni già un'arma. Se c'è una mano libera, riafferra **lo stesso attore** con `TryGrab`, aggiorna la mano e `CurrentWeapon`, riconfigura i caricatori e annulla il timer. Gli oggetti già tenuti nelle mani non vengono rilasciati. Un nuovo grab manuale di un'arma annulla il timer precedente.
 
 ## Non ancora fatto
 
