@@ -169,6 +169,7 @@ bool AXRGameModeGameplay::IsZombieAlive(ACharacter* Zombie) const
 	{
 		bool bIsAlive = false;
 	};
+
 	FGetStatusParams Params;
 	Zombie->ProcessEvent(Status, &Params);
 	return Params.bIsAlive;
