@@ -31,7 +31,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Rounds") TArray<TObjectPtr<ATargetPoint>> SpawnPoints;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Rounds", meta = (ClampMin = "1")) int32 FirstRoundCount = 6;			// Numero di zombie del primo round, almeno 1.
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Rounds", meta = (ClampMin = "1")) int32 ZombiesAddedPerRound = 3;	// Incremento di zombie per round successivo, almeno 1.
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Rounds", meta = (ClampMin = "1")) int32 MaxAlive = 24;				// Numero massimo di zombie vivi contemporaneamente, almeno 1 e massimo 12.
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Rounds", meta = (ClampMin = "1")) int32 MaxAlive = 12;				// Numero massimo di zombie vivi contemporaneamente, almeno 1 e massimo 12.
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Rounds", meta = (ClampMin = "0.01")) float SpawnInterval = 1.0f;		// Intervallo tra spawn di zombie, almeno 0,01 secondi.
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Rounds", meta = (ClampMin = "0.0")) float InterRoundDelay = 8.0f;	// Ritardo tra la fine di un round e l'inizio del successivo, almeno 0 secondi.
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Rounds", meta = (ClampMin = "0.0")) float RecycleDelay = 3.0f;		// Ritardo tra la morte di uno zombie e il suo ritorno al pool, almeno 0 secondi.
