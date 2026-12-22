@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 — Menu, tutorial e transizione VR
+
+- Aggiunti `LVL_Transition` e `LVL_Tutorial`, i widget `WBP_Loading`, `WBP_TakeTheWeapon` e `WBP_Tutorial`, e gli attori `BP_LoadingScreen` e `BP_StartingTable`. Il widget del tavolo guarda il giocatore e viene nascosto quando la pistola è afferrata.
+- I bersagli `BP_MenuWall` e `BP_TutorialWall` impostano rispettivamente `Gameplay` e `Tutorial`, poi aprono `LVL_Transition`. Il livello intermedio legge la destinazione dalla Game Instance e apre la mappa corrispondente.
+- Introdotta `UXRGameInstance` con `SetTargetLevelByEnum`, `GetTargetLevel` e `GetTargetLevelAsEnum`. L'enum `E_TargetLevels` e la conversione verso i nomi delle mappe vivono in `XRTargetLevel.h/.cpp`; un Core Redirect conserva il vecchio nome dell'enum per gli asset salvati.
+- Allineati i percorsi delle mappe iniziali e l'elenco delle mappe da includere nel pacchetto a `Content/Assets/Levels/`.
+
 ## 2026-12-17 — Prima build Windows VR e stato del perk
 
 - Completato con successo il packaging Windows `Development` del progetto. La procedura per ripeterlo è in [SETUP.md](SETUP.md).

@@ -26,14 +26,14 @@ Controllo: `git status` pulito e nessun file `.uasset` piccolo da ~130 byte (sar
 2. Avvia SteamVR e accendi il visore.
 3. Nell'editor: **Play → VR Preview**.
 
-Il gioco parte da `LVL_Menu`: spara al bersaglio **Play** per entrare in `LVL_Gameplay`.
+Il gioco parte da `LVL_Menu`: il bersaglio **Play** imposta `Gameplay` come destinazione e apre `LVL_Transition`, che poi apre `LVL_Gameplay`. Il bersaglio del tutorial usa lo stesso passaggio verso `LVL_Tutorial`.
 
 ## Prima build Windows VR
 
 Il PS VR2 collegato al PC usa la build **Windows** tramite SteamVR/OpenXR. Non serve selezionare una piattaforma PlayStation.
 
 1. In Unreal compila i Blueprint modificati e usa **Save All**: il pacchetto contiene gli asset salvati su disco.
-2. In **Edit → Project Settings → Packaging**, imposta **Build Configuration** su `Development`. In **List of Maps to Include in a Packaged Build** includi `/Game/BPs/Levels/LVL_Menu` e `/Game/BPs/Levels/LVL_Gameplay`. Esiste anche una seconda `LVL_Menu` in `/Game/BPs/`: scegli quella nella cartella `Levels`.
+2. In **Edit → Project Settings → Packaging**, imposta **Build Configuration** su `Development`. Verifica che **List of Maps to Include in a Packaged Build** contenga `/Game/Assets/Levels/LVL_Menu`, `/Game/Assets/Levels/LVL_Transition`, `/Game/Assets/Levels/LVL_Tutorial` e `/Game/Assets/Levels/LVL_Gameplay`. Questi percorsi sono già elencati in `Config/DefaultGame.ini`.
 3. Usa **Platforms → Windows → Package Project** e scegli una cartella di destinazione fuori dal progetto, per esempio `C:\VR_FPS_TestBuild`.
 4. Attendi **Packaging complete**. Se fallisce, controlla il **primo errore** in **Packaging Results** o **Output Log**.
 5. Avvia il visore e SteamVR, verifica che SteamVR sia il runtime OpenXR, poi esegui `VR_FPS.exe` nella cartella generata. Il progetto ha già `Start in VR` abilitato e `LVL_Menu` come mappa iniziale.

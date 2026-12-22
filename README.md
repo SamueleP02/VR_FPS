@@ -1,7 +1,7 @@
 # VR_FPS
 
 Sparatutto VR a ondate di zombie, fatto con **Unreal Engine 5.8** (C++ + Blueprint) e **OpenXR**.
-Il giocatore parte dal livello menu, entra nel livello di gioco e affronta round di zombie sempre più numerosi.
+Il giocatore parte dal menu, attraversa un livello di transizione e può entrare nel tutorial o nella partita, dove affronta round di zombie sempre più numerosi.
 Uccidendo gli zombie guadagna punti, che spende ai "wall shop" per comprare armi e caricatori.
 
 I round alternano zombie che camminano e, dal round 4 nei round pari, zombie che corrono.
@@ -35,9 +35,9 @@ Per creare una build Windows VR di prova, segui la sezione **Prima build Windows
 ## Struttura in breve
 
 ```
-Source/VR_FPS/           C++: GameMode con il sistema dei round di zombie
-Content/BPs/             Blueprint del gioco: zombie, shop, tablet punti, livelli, widget
-Content/XRFramework/     Template VR di Unreal (modificato): pawn, armi, grab, input, GameMode/GameState
+Source/VR_FPS/           C++: GameMode, Game Instance e destinazioni dei livelli
+Content/Assets/          Blueprint, livelli, widget, armi e dati del gioco
+Content/XRFramework/     Template VR di Unreal: input e alcuni Blueprint di supporto
 Content/MappaZombie/     Materiali della mappa
 Content/Weapons/         Modelli delle armi
 Content/Fab/             Asset scaricati da Fab (zombie Mixamo, telefono, ...)
